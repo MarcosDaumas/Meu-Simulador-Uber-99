@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Simulador">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meu Simulador Uber/99</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172536;background:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:720px;margin-inline:auto}
+header{background:#10243a;color:white;padding:22px 18px;border-radius:0 0 20px 20px;margin:0 -14px 16px}
+h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#c7d3df;font-size:13px}
+.card{background:white;border:1px solid #e2e8ef;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #14263b0a}
+h2{font-size:16px;margin:0 0 13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+label{display:block;font-size:12px;color:#536477;margin-bottom:5px}input{width:100%;border:1px solid #cdd7e1;border-radius:10px;padding:12px;font-size:16px;background:#fff;color:#172536}
+.full{grid-column:1/-1}.muted{font-size:12px;color:#68798a}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#f4f7fa;padding:12px;border-radius:12px}.metric span{display:block;font-size:11px;color:#637386}.metric strong{font-size:19px;display:block;margin-top:4px}
+.price{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #edf1f5}.price:last-child{border:0}
+.price strong{font-size:18px}.ideal{color:#087b50}.status{margin-top:12px;padding:11px;border-radius:10px;font-weight:700;font-size:13px;background:#e9f6ef;color:#087b50}.bad{background:#fff0ee;color:#b33426}.warn{background:#fff6e5;color:#875500}
+button{border:0;border-radius:11px;padding:13px 15px;font-size:15px;font-weight:650;background:#123b60;color:white;width:100%;margin-top:9px}
+button.secondary{background:#e9eff5;color:#18324b}button.delete{width:auto;padding:7px 10px;background:#fff0ee;color:#a12c20;font-size:12px;margin:0}
+.history-item{border-top:1px solid #edf1f5;padding:11px 0;font-size:13px}.history-item strong{font-size:14px}
+footer{text-align:center;color:#7a8998;font-size:11px;padding:15px}
+@media(min-width:560px){body{padding-left:20px;padding-right:20px}header{margin-left:-20px;margin-right:-20px;padding-left:24px}}
+</style>
+</head>
+<body>
+<header><h1>Meu Simulador Uber/99</h1><p>Veja quanto a corrida rende considerando a volta e os custos do carro.</p></header>
+
+<section class="card">
+<h2>Dados da corrida</h2>
+<div class="grid">
+<div><label>Distância de ida (km)</label><input id="idaKm" type="number" step="0.1" value="27.5"></div>
+<div><label>Distância de volta (km)</label><input id="voltaKm" type="number" step="0.1" value="27.5"></div>
+<div><label>Valor oferecido (R$)</label><input id="fare" type="number" step="0.01" value="55"></div>
+<div><label>Combustível (R$/litro)</label><input id="fuel" type="number" step="0.01" value="4.79"></div>
+<div><label>Tempo de ida (min)</label><input id="idaMin" type="number" step="1" value="35"></div>
+<div><label>Tempo de volta (min)</label><input id="voltaMin" type="number" step="1" value="35"></div>
+<div><label>Consumo com ar (km/l)</label><input id="cons" type="number" step="0.1" value="8.5"></div>
+<div><label>Combustível</label><input id="fuelName" value="Etanol"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Parâmetros para sugerir o preço</h2>
+<div class="grid">
+<div><label>Desgaste estimado (R$/km)</label><input id="wear" type="number" step="0.01" value="0.30"></div>
+<div><label>Margem mínima (R$/km)</label><input id="minMargin" type="number" step="0.05" value="0.50"></div>
+<div><label>Margem ideal (R$/km)</label><input id="idealMargin" type="number" step="0.05" value="1.50"></div>
+<div><label>Margem excelente (R$/km)</label><input id="topMargin" type="number" step="0.05" value="2.00"></div>
+</div>
+<p class="muted">As margens são ajustáveis. O desgaste é uma estimativa para manutenção, pneus, óleo e depreciação; não é um orçamento mecânico.</p>
+</section>
+
+<section class="card">
+<h2>Resultado automático</h2>
+<div class="metrics">
+<div class="metric"><span>Distância total</span><strong id="totalKm">55,0 km</strong></div>
+<div class="metric"><span>Tempo total</span><strong id="totalTime">70 min</strong></div>
+<div class="metric"><span>Velocidade média</span><strong id="speed">47,1 km/h</strong></div>
+<div class="metric"><span>Combustível consumido</span><strong id="liters">6,47 L</strong></div>
+<div class="metric"><span>Custo do combustível</span><strong id="fuelCost">R$ 30,96</strong></div>
+<div class="metric"><span>Custo estimado de desgaste</span><strong id="wearCost">R$ 16,50</strong></div>
+<div class="metric"><span>Receita por km</span><strong id="perKm">R$ 1,00</strong></div>
+<div class="metric"><span>Receita por hora</span><strong id="perHour">R$ 47,14</strong></div>
+<div class="metric"><span>Receita por minuto</span><strong id="perMin">R$ 0,79</strong></div>
+<div class="metric"><span>Sobra após combustível</span><strong id="afterFuel">R$ 24,04</strong></div>
+<div class="metric"><span>Sobra após combustível e desgaste</span><strong id="net">R$ 7,54</strong></div>
+<div class="metric"><span>Sobra por hora (após custos)</span><strong id="netHour">R$ 6,46</strong></div>
+</div>
+<div style="margin-top:15px"><h2>Sugestão de preço para esta corrida</h2>
+<div class="price"><span>Mínimo recomendado</span><strong id="minPrice">R$ 60,50</strong></div>
+<div class="price"><span class="ideal">Ideal recomendado</span><strong class="ideal" id="idealPrice">R$ 115,50</strong></div>
+<div class="price"><span>Excelente</span><strong id="topPrice">R$ 143,00</strong></div>
+<div id="status" class="status">COMPENSA COM RESSALVAS</div>
+<p class="muted" id="explain"></p>
+</div>
+<button id="save">Salvar corrida no histórico</button>
+<button class="secondary" id="reset">Restaurar valores de exemplo</button>
+</section>
+
+<section class="card">
+<h2>Histórico de corridas</h2>
+<div class="metrics">
+<div class="metric"><span>Corridas salvas</span><strong id="count">0</strong></div>
+<div class="metric"><span>Total recebido</span><strong id="sum">R$ 0,00</strong></div>
+</div>
+<div id="history" class="muted" style="margin-top:10px">Nenhuma corrida salva ainda.</div>
+<button class="secondary" id="export">Exportar histórico (CSV)</button>
+<button class="secondary" id="clear">Apagar histórico</button>
+</section>
+<footer>Os dados ficam salvos neste aparelho/navegador. Valores estimados; confira os custos reais do seu veículo.</footer>
+<script>
+const ids=['idaKm','voltaKm','fare','fuel','idaMin','voltaMin','cons','fuelName','wear','minMargin','idealMargin','topMargin'];
+const $=id=>document.getElementById(id), num=id=>Math.max(0,Number($(id).value)||0);
+const br=(x,d=2)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=x=>'R$ '+br(x);
+function calc(){
+ const km=num('idaKm')+num('voltaKm'), mins=num('idaMin')+num('voltaMin'), fare=num('fare'), cons=Math.max(.01,num('cons')), fuel=num('fuel');
+ const liters=km/cons, fc=liters*fuel, wc=km*num('wear'), after=fare-fc, net=after-wc, h=mins/60;
+ const base=fc+wc, min=base+km*num('minMargin'), ideal=base+km*num('idealMargin'), top=base+km*num('topMargin');
+ const vals={km,mins,fare,cons,fuel,liters,fc,wc,after,net,h,min,ideal,top,speed:h?km/h:0,perKm:km?fare/km:0,perHour:h?fare/h:0,perMin:mins?fare/mins:0,netHour:h?net/h:0};
+ $('totalKm').textContent=br(km,1)+' km';$('totalTime').textContent=br(mins,0)+' min';
+ $('speed').textContent=br(vals.speed,1)+' km/h';$('liters').textContent=br(liters,2)+' L';
+ $('fuelCost').textContent=money(fc);$('wearCost').textContent=money(wc);
+ $('perKm').textContent=money(vals.perKm);$('perHour').textContent=money(vals.perHour);$('perMin').textContent=money(vals.perMin);
+ $('afterFuel').textContent=money(after);$('net').textContent=money(net);$('netHour').textContent=money(vals.netHour);
+ $('minPrice').textContent=money(min);$('idealPrice').textContent=money(ideal);$('topPrice').textContent=money(top);
+ const status=$('status');
+ if(fare>=ideal){status.className='status';status.textContent='COMPENSA';}
+ else if(fare>=min){status.className='status warn';status.textContent='COMPENSA COM RESSALVAS';}
+ else{status.className='status bad';status.textContent='NÃO COMPENSA';}
+ $('explain').textContent=`Oferta ${money(fare)}. Para atingir o preço ideal estimado, faltam ${money(Math.max(0,ideal-fare))}. O cálculo considera ida e volta informadas, combustível e desgaste configurado.`;
+ return vals;
+}
+ids.forEach(id=>$(id).addEventListener('input',calc));
+function getHistory(){try{return JSON.parse(localStorage.getItem('corridasUber99')||'[]')}catch(e){return []}}
+function setHistory(a){localStorage.setItem('corridasUber99',JSON.stringify(a));renderHistory()}
+function renderHistory(){
+ const a=getHistory();$('count').textContent=a.length;$('sum').textContent=money(a.reduce((s,x)=>s+x.fare,0));
+ $('history').innerHTML='';
+ if(!a.length){$('history').textContent='Nenhuma corrida salva ainda.';return;}
+ a.slice().reverse().forEach((x,ri)=>{
+  const idx=a.length-1-ri, div=document.createElement('div');div.className='history-item';
+  const date=new Date(x.date).toLocaleString('pt-BR');
+  div.innerHTML=`<strong>${money(x.fare)}</strong> · ${br(x.km,1)} km · ${x.mins} min<br><span class="muted">${date} · sobra estimada ${money(x.net)}</span> `;
+  const b=document.createElement('button');b.className='delete';b.textContent='Excluir';b.onclick=()=>{const arr=getHistory();arr.splice(idx,1);setHistory(arr)};
+  div.appendChild(b);$('history').appendChild(div);
+ });
+}
+$('save').onclick=()=>{const x=calc();const a=getHistory();a.push({...x,date:new Date().toISOString()});setHistory(a);$('save').textContent='Corrida salva ✓';setTimeout(()=>$('save').textContent='Salvar corrida no histórico',1500)};
+$('clear').onclick=()=>{if(confirm('Apagar todas as corridas salvas?'))setHistory([])};
+$('reset').onclick=()=>{const defaults={idaKm:27.5,voltaKm:27.5,fare:55,fuel:4.79,idaMin:35,voltaMin:35,cons:8.5,fuelName:'Etanol',wear:.30,minMargin:.50,idealMargin:1.50,topMargin:2};ids.forEach(id=>$(id).value=defaults[id]);calc()};
+$('export').onclick=()=>{const a=getHistory();if(!a.length){alert('Não há corridas para exportar.');return}const rows=[['Data','Valor','Distancia total km','Tempo min','Combustivel R$','Desgaste R$','Sobra R$'],...a.map(x=>[x.date,x.fare,x.km,x.mins,x.fc,x.wc,x.net])];const csv=rows.map(r=>r.join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='historico-corridas.csv';link.click();URL.revokeObjectURL(url)};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+calc();renderHistory();
+</script>
+</body></html>
